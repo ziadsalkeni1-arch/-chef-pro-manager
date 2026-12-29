@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+- Added bilingual personal culinary academy for PDF and Word books and lesson files.
+- Added IndexedDB file storage, culinary categories, lesson notes, search, status filters, and completion metrics.
+- Added local PDF opening, file downloads, editing and deletion with explicit confirmation.
+- Added storage, file validation, completion and rendering tests.
+
 ## 1.3.0
 - Added local bilingual kitchen advisor with supported question routing.
 - Added transparent recipe cost insights and non-mutating supplier price simulations.

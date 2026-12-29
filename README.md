@@ -14,6 +14,14 @@ Open http://localhost:8000. Set the preferred language from the header. Sample d
 
 افتح ملف `index.html` في المتصفح، واختر العربية أو English. من الإعدادات امسح البيانات التجريبية ثم أضف المواد الأولية الفعلية. احفظ نسخة JSON احتياطية بانتظام.
 
+## Version 1.4 — Culinary academy / الأكاديمية والمكتبة
+
+The **Academy** workspace is a personal library for lesson books and files. Add a PDF, DOC, or DOCX (up to 50 MB per file), choose a culinary category, add lesson/chapter details and study notes, then mark each file as not started, studying, or completed. Filter by category, progress, and text. PDF files can be opened locally; all files can be downloaded.
+
+Files and metadata are saved in the current browser's IndexedDB, separately from kitchen data. They are not uploaded to the server, not publicly shared, and not included in the kitchen JSON backup. Browser data clearing deletes the local library; keep the original documents.
+
+من قسم الأكاديمية ارفع كتاب الدروس أو ملف PDF أو Word، وصنّفه وأضف ملاحظاتك وحالة تقدمك. الملفات محفوظة على الجهاز فقط؛ احتفظ بالنسخ الأصلية. يمكن تنزيل الملفات وفتح PDF في المتصفح.
+
 ## Version 1.3 — Chef advisor / مساعد الشيف
 
 The advisor uses the current local kitchen records to prioritize high food cost, missing sales prices, low stock and recorded waste. Ask a supported question in Arabic or English, select a recipe to see the largest cost contributors and target price, simulate a supplier discount without changing your inventory, or consolidate purchasing with an unconfirmed production plan. Waste analysis uses logged movements for a selected period.

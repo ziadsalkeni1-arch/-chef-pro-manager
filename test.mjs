@@ -157,10 +157,10 @@ assert.equal(advisorIntent('حلل مطبخي',demo().recipes).mode,'overview');
 console.log('PASS: recipe cost insights, non-mutating supplier scenarios, replenishment with production, waste periods and Arabic/English question routing.');
 
 // Smoke-test the initial rendering and the main screens against a minimal DOM.
-const elements=new Map();
+const elements=new Map();const fileDB=new Map();
 const get=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false});return elements.get(id)};
-const ui=vm.createContext({document:{getElementById:get,documentElement:{},addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},window:{scrollTo(){}},console});
-vm.runInContext(js+'\nthis.view={go,calcRecipe,addProductionRow,calculatorCatalog,culinaryCalculation,showCalc:(id)=>{calcId=id;go("calculators")},showAdvisor:(mode)=>{advisorMode=mode;go("advisor")}};',ui);
+const ui=vm.createContext({document:{getElementById:get,documentElement:{},addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},window:{scrollTo(){}},console, Blob, indexedDB:{open(){const req={};queueMicrotask(()=>{req.result={objectStoreNames:{contains:()=>true},transaction(){const tx={objectStore:()=>({getAll:()=>run(()=>[...fileDB.values()]),put:r=>run(()=>{fileDB.set(r.id,r);return r.id}),delete:id=>run(()=>fileDB.delete(id))})};function run(fn){const request={};queueMicrotask(()=>{request.result=fn();request.onsuccess?.();tx.oncomplete?.()});return request}return tx},close(){}};req.onsuccess?.()});return req}}});
+vm.runInContext(js+'\nthis.view={go,academyMatch,academyStats,academyFileCheck,academyDB,academyLoad,academySubmit,academyUpdate,academyDelete,academyRecords:()=>academyRecords,calcRecipe,addProductionRow,calculatorCatalog,culinaryCalculation,showCalc:(id)=>{calcId=id;go("calculators")},showAdvisor:(mode)=>{advisorMode=mode;go("advisor")}};',ui);
 assert.match(get('content').innerHTML,/كبسة/);
 for (const p of ['advisor','recipes','production','calculators','inventory','movements','settings']) {
  ui.view.go(p);
@@ -185,3 +185,26 @@ assert.match(get('content').innerHTML,/Temperature conversion/);
 for(const mode of ['overview','recipe','purchase','waste']){ui.view.showAdvisor(mode);assert.ok(get('content').innerHTML.includes('advisor-results')||get('content').innerHTML.includes('advisorResults'));assert.ok(!get('content').innerHTML.includes('Unable to analyze'),'Advisor render failed: '+mode)}
 ui.view.showAdvisor('recipe');assert.match(get('content').innerHTML,/Supplier saving simulation/);
 console.log('PASS: basic screen rendering and all calculator panels, Arabic/English (simulated DOM).');
+const av=ui.view;
+assert.equal(av.academyFileCheck({name:'درس.PDF',size:250000}),'');
+assert.equal(av.academyFileCheck({name:'كتاب.docx',size:500}),'');
+assert.equal(av.academyFileCheck({name:'danger.html',size:100}),'format');
+assert.equal(av.academyFileCheck({name:'too-big.pdf',size:51*1024*1024}),'size');
+assert.equal(av.academyFileCheck({name:'empty.pdf',size:0}),'size');
+const book={id:'test-book',title:'مرق فرنسي',category:'french',status:'reading',filename:'chapter.docx',notes:'تقنية',lesson:'1',size:3,blob:new Blob(['abc']),updated:1};
+await av.academyDB('readwrite',s=>s.put(book));
+assert.equal((await av.academyDB('readonly',s=>s.getAll())).length,1);
+assert.equal(av.academyMatch([book],'مرق','french','reading').length,1);
+assert.equal(av.academyMatch([book],'مرق','italian','all').length,0);
+assert.equal(av.academyStats([book]).reading,1);
+assert.equal(av.academyStats([{...book,status:'done'}]).progress,100);
+av.go('academy');
+await new Promise(resolve=>setTimeout(resolve,10));
+assert.match(get('content').innerHTML,/Culinary library/);
+assert.match(get('academyResults').innerHTML,/مرق فرنسي/);
+await av.academyUpdate(book,'done');
+assert.equal((await av.academyDB('readonly',s=>s.getAll()))[0].status,'done');
+assert.match(get('academyStats').innerHTML,/100%/);
+await av.academyDB('readwrite',s=>s.delete(book.id));
+assert.equal((await av.academyDB('readonly',s=>s.getAll())).length,0);
+console.log('PASS: academy metadata validation, search and filters, completion, persistence and bilingual screen (mock IndexedDB).');
