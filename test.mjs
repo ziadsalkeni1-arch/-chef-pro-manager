@@ -6,8 +6,8 @@ const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 // Evaluate the same production functions, before UI and browser storage initialization.
 const prefix=js.slice(0,js.indexOf('let state;'));
 const context=vm.createContext({});
-vm.runInContext(prefix+'\nthis.api={baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation};',context);
-const {baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation}=context.api;
+vm.runInContext(prefix+'\nthis.api={baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation,recipeInsight,priceScenario,purchaseAdvisor,wasteAdvisor,kitchenAdvisor,advisorIntent};',context);
+const {baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation,recipeInsight,priceScenario,purchaseAdvisor,wasteAdvisor,kitchenAdvisor,advisorIntent}=context.api;
 assert.equal(baseQty(250,'kg'),.25);
 assert.equal(baseQty(250,'l'),.25);
 assert.equal(baseQty(2,'pc'),2);
@@ -112,13 +112,57 @@ assert.throws(()=>c('mass',{amount:1,from:'__proto__',to:'kg'}),/INVALID_SELECTI
 assert.throws(()=>c('scale',{old:6,next:50,amount:''}),/INVALID_NUMBER/);
 console.log('PASS: all 22 culinary calculators, conversion constants and invalid-input guards.');
 
+// Local advisor: ranked costs, constrained scenarios, purchasing, time-filtered waste, supported question routing.
+const review=recipeInsight(kitchen.recipes[0],kitchen.ingredients);
+assert.equal(review.contributors[0].id,'flour');
+close(review.contributors[0].cost,6);
+close(review.total,8.8);
+close(review.portion,2.2);
+assert.equal(review.status,'within');
+const lowPrice={...kitchen.recipes[0],price:5};
+const over=recipeInsight(lowPrice,kitchen.ingredients);
+assert.equal(over.status,'above');close(over.gap,2.8);
+assert.equal(recipeInsight({...lowPrice,price:0},kitchen.ingredients).status,'unpriced');
+const baseline=JSON.stringify(kitchen);
+const scenario=priceScenario(lowPrice,kitchen.ingredients,'flour',20);
+close(scenario.saving,1.2);close(scenario.changed.total,7.6);close(scenario.requiredDiscount,2.8/6*100);
+assert.equal(JSON.stringify(kitchen),baseline,'Scenarios do not mutate inventory');
+assert.throws(()=>priceScenario(lowPrice,kitchen.ingredients,'flour',101),/INVALID_NUMBER/);
+const purchaseState=JSON.parse(JSON.stringify(kitchen));purchaseState.ingredients[0].stock=.5;
+const rec=purchaseAdvisor(purchaseState,req,true);
+assert.equal(rec.portions,12);
+const flourOrder=rec.lines.find(x=>x.id==='flour');close(flourOrder.purchase,1.9);close(flourOrder.after,1);
+close(rec.estimatedCost,19);
+close(purchaseAdvisor(purchaseState,req,false).lines.find(x=>x.id==='flour').purchase,.9);
+close(purchaseAdvisor(purchaseState,[],true).lines.find(x=>x.id==='flour').purchase,.5);
+assert.equal(purchaseAdvisor(kitchen,[],true).lines.length,0);
+const history=JSON.parse(JSON.stringify(kitchen));history.movements=[
+ {id:'a',name:'Flour',type:'waste',qty:.5,unit:'kg',value:5,date:'2026-12-25T00:00:00Z'},
+ {id:'b',name:'Flour',type:'waste',qty:.3,unit:'kg',value:3,date:'2026-12-26T00:00:00Z'},
+ {id:'c',name:'Milk',type:'waste',qty:.2,unit:'l',value:2,date:'2026-12-28T00:00:00Z'},
+ {id:'d',name:'Flour',type:'out',qty:2,unit:'kg',value:20,date:'2026-12-28T00:00:00Z'},
+ {id:'e',name:'Flour',type:'waste',qty:1,unit:'kg',value:10,date:'2026-11-01T00:00:00Z'}
+];
+const report=wasteAdvisor(history,7,'2026-12-29T00:00:00Z');
+close(report.total,10);assert.equal(report.count,3);assert.equal(report.lines[0].name,'Flour');close(report.lines[0].value,8);close(report.recordedShare,100/3);
+assert.equal(wasteAdvisor(kitchen,30,'2026-12-29T00:00:00Z').recordedShare,null);
+const overview=kitchenAdvisor(kitchen,'2026-12-29T00:00:00Z');assert.equal(overview.recipes.length,2);
+assert.equal(advisorIntent('كيف أخفض تكلفة الكبسة؟',demo().recipes).recipeId,'kabsa');
+assert.equal(advisorIntent('How can I reduce the cost of Butter Chicken?',demo().recipes).recipeId,'butter');
+assert.equal(advisorIntent('ماذا أشتري للمخزون؟',demo().recipes).mode,'purchase');
+assert.equal(advisorIntent('حلل الهدر',demo().recipes).mode,'waste');
+assert.equal(advisorIntent('حاسبة الرو',demo().recipes).calculator,'roux');
+assert.equal(advisorIntent('hello',demo().recipes).mode,'unknown');
+assert.equal(advisorIntent('حلل مطبخي',demo().recipes).mode,'overview');
+console.log('PASS: recipe cost insights, non-mutating supplier scenarios, replenishment with production, waste periods and Arabic/English question routing.');
+
 // Smoke-test the initial rendering and the main screens against a minimal DOM.
 const elements=new Map();
 const get=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false});return elements.get(id)};
 const ui=vm.createContext({document:{getElementById:get,documentElement:{},addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},window:{scrollTo(){}},console});
-vm.runInContext(js+'\nthis.view={go,calcRecipe,addProductionRow,calculatorCatalog,culinaryCalculation,showCalc:(id)=>{calcId=id;go("calculators")}};',ui);
+vm.runInContext(js+'\nthis.view={go,calcRecipe,addProductionRow,calculatorCatalog,culinaryCalculation,showCalc:(id)=>{calcId=id;go("calculators")},showAdvisor:(mode)=>{advisorMode=mode;go("advisor")}};',ui);
 assert.match(get('content').innerHTML,/كبسة/);
-for (const p of ['recipes','production','calculators','inventory','movements','settings']) {
+for (const p of ['advisor','recipes','production','calculators','inventory','movements','settings']) {
  ui.view.go(p);
  assert.ok(get('content').innerHTML.length>100);
 }
@@ -138,4 +182,6 @@ for(const def of catalog){
  assert.ok(get('calculatorResults').innerHTML.includes('calc-result'),'Cannot render '+def.id);
 }
 assert.match(get('content').innerHTML,/Temperature conversion/);
+for(const mode of ['overview','recipe','purchase','waste']){ui.view.showAdvisor(mode);assert.ok(get('content').innerHTML.includes('advisor-results')||get('content').innerHTML.includes('advisorResults'));assert.ok(!get('content').innerHTML.includes('Unable to analyze'),'Advisor render failed: '+mode)}
+ui.view.showAdvisor('recipe');assert.match(get('content').innerHTML,/Supplier saving simulation/);
 console.log('PASS: basic screen rendering and all calculator panels, Arabic/English (simulated DOM).');

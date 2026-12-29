@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+- Added local bilingual kitchen advisor with supported question routing.
+- Added transparent recipe cost insights and non-mutating supplier price simulations.
+- Added purchasing recommendations and date-filtered recorded waste analysis.
+- Added advisor tests and mobile branding for Chef Ziyad Salkeni.
+
 ## 1.2.0
 - Added a bilingual real-time Chef Calculators workspace with 22 calculators in kitchen techniques, cost control, baking and conversions.
 - Added independent numerical input validation, clear units, error feedback, reset and copy results.

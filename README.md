@@ -14,6 +14,12 @@ Open http://localhost:8000. Set the preferred language from the header. Sample d
 
 افتح ملف `index.html` في المتصفح، واختر العربية أو English. من الإعدادات امسح البيانات التجريبية ثم أضف المواد الأولية الفعلية. احفظ نسخة JSON احتياطية بانتظام.
 
+## Version 1.3 — Chef advisor / مساعد الشيف
+
+The advisor uses the current local kitchen records to prioritize high food cost, missing sales prices, low stock and recorded waste. Ask a supported question in Arabic or English, select a recipe to see the largest cost contributors and target price, simulate a supplier discount without changing your inventory, or consolidate purchasing with an unconfirmed production plan. Waste analysis uses logged movements for a selected period.
+
+المساعد التحليلي يعمل محليًا بقواعد وحسابات واضحة دون الاتصال بنموذج ذكاء اصطناعي أو إرسال البيانات إلى خادم. اختر الوصفة وحلل تكلفتها، جرّب تخفيض سعر المورد، وراجع نواقص المخزون والهدر. لا يمثل ميزانية كاملة أو توقعًا مضمونًا للربح. النتائج تعتمد على دقة البيانات المدخلة.
+
 ## Version 1.2 — Chef calculators / حاسبات الشيف
 
 The dedicated **Calculators** screen contains 22 real-time, bilingual tools. Select a category or calculator, edit the inputs, and copy its results. Inputs are independent of inventory and do not deduct stock. Each calculator provides labeled units; invalid or impossible inputs show an error instead of misleading values.
