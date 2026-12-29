@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- Added a bilingual real-time Chef Calculators workspace with 22 calculators in kitchen techniques, cost control, baking and conversions.
+- Added independent numerical input validation, clear units, error feedback, reset and copy results.
+- Added culinary formula examples and educational references.
+- Added tests for every calculator, default result rendering, invalid inputs, conversion constants and floating-point rounding in portion calculations.
+
 ## 1.1.0
 - Multi-dish production planning with independently scaled recipe portions.
 - Consolidated stock requirements and shortage warnings; duplicate ingredients are combined.

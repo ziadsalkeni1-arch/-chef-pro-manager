@@ -14,6 +14,34 @@ Open http://localhost:8000. Set the preferred language from the header. Sample d
 
 افتح ملف `index.html` في المتصفح، واختر العربية أو English. من الإعدادات امسح البيانات التجريبية ثم أضف المواد الأولية الفعلية. احفظ نسخة JSON احتياطية بانتظام.
 
+## Version 1.2 — Chef calculators / حاسبات الشيف
+
+The dedicated **Calculators** screen contains 22 real-time, bilingual tools. Select a category or calculator, edit the inputs, and copy its results. Inputs are independent of inventory and do not deduct stock. Each calculator provides labeled units; invalid or impossible inputs show an error instead of misleading values.
+
+**Kitchen techniques:** roux, recipe scaling, buffet portions, brine concentration, stock/sauce reduction, and concentrate dilution.
+
+**Food cost and business:** portion cost and target selling price, edible yield (AP/EP), purchase quantity from yield, two-stage trim and cooking loss, pack/unit cost, supplier comparison, period food cost, break-even portions, and user-entered price tax.
+
+**Baking and pastry:** baker’s percentages, pizza dough balls, gelatin dosage, and sugar syrup composition.
+
+**Conversions:** weight, volume (explicit US customary measures), and temperature.
+
+في قسم **الحاسبات** اختر حاسبة الرو أو أي حاسبة تقنية. تظهر النتائج فوراً بعد تغيير المقادير. نسبة الرو التقليدية 1:1 بالوزن، ويمكن تعديل جرعة الدقيق لكل لتر ونسبة الدهن. يمكنك حساب عائد التنظيف والطهي والمشتريات، تكاليف الحصص، المقادير عند تغيير عدد الضيوف، الترطيب وكرات العجين والمحلول الملحي. القيم الافتراضية أمثلة توضيحية وليست وصفات معتمدة أو حدود سلامة غذائية.
+
+### Formula examples
+- Roux: 5 L × 50 g flour/L = 250 g flour; a 1:1 fat-to-flour ratio gives 250 g fat and 500 g total roux.
+- Edible yield: 7.5 kg edible from 10 kg purchased = 75% yield. With a SAR 22/kg purchase price, edible cost is SAR 22 ÷ 0.75 ≈ SAR 29.33/kg.
+- Buffet: 50 guests × 1 portion × 1.10 contingency = 55 portions. At 180 g each, the prepared quantity is 9.9 kg.
+- Brine: water-basis 3% using 5 kg water requires 150 g salt; if 3% means final-solution mass instead, the salt amount is approximately 154.639 g.
+- Food cost: SAR 135 batch cost / 10 portions = SAR 13.50 per portion; a 30% target cost gives a SAR 45 net selling price.
+
+### Culinary references
+- [Professional Cooking, Chapter 9 (Escoffier educational resource)](https://resources.escoffier.edu/textbooks/gisslen/professional_cooking_09.pdf) — conventional equal-weight roux and the reduced thickening power of browned flour.
+- [Culinary Institute of America — Kitchen Calculations](https://www.ciachef.edu/uploadedFiles/Pages/Admissions_and_Financial_Aid/Educators/Educational_Materials/Technique_of_the_Quarter/techniques-calculations.pdf) — as-purchased and edible-portion cost concepts.
+- [Texas Education Agency — Culinary Math Formulas](https://www.txcte.org/sites/default/files/resources/documents/Culinary-Math-Formulas.pdf) — quantity scaling and food-cost mathematics.
+
+These independent calculators are educational and planning tools, not validated food-preservation procedures, tax advice, or an accounting system.
+
 ## Version 1.1 — production planning / تخطيط الإنتاج
 Plan a catering event, hotel buffet, or meal service using multiple recipes:
 1. Open **Production** and name the batch.
@@ -49,13 +77,13 @@ Currency is SAR. The application does not compute VAT, labour, rent, yield losse
 This is an early release, designed for individual workstations. Data is saved in browser localStorage, not synced across devices. Clearing browser data removes it; export backups regularly. If localStorage is unavailable, the application shows a warning. Saving a recipe or previewing a production plan does not deduct stock. Confirmed production deducts stock based on the calculated recipe requirements; manual movements remain available. Recipe and overhead costs scale linearly. Combined production quantities round up to a millionth of a base stock unit; production history records estimated costs, not actual sales. Existing v1.0 backups are migrated without dropping ingredients, recipes or movements. Inventory valuation uses current recorded costs, not FIFO or weighted-average accounting. Sample data is illustrative and not a claim about actual users or restaurant usage.
 
 ## Tests
-Run the included costing, production, backup validation, shortage and simulated-DOM rendering tests with Node.js 18+:
+Run the included culinary formula, costing, production, backup validation, shortage and simulated-DOM rendering tests with Node.js 18+:
 ```sh
 node test.mjs
 ```
 
 ## Quality assurance
-The test suite checks calculation logic and initial screen rendering with a simulated DOM. Full desktop/mobile browser interaction, printing and multi-tab concurrency have not yet been comprehensively tested. Do not treat the tool as a financial accounting or food-safety compliance system.
+The test suite checks all 22 calculator formulas, invalid input handling, cost and production logic, and initial screen rendering with a simulated DOM. Full desktop/mobile browser interaction, printing and multi-tab concurrency have not yet been comprehensively tested. Do not treat the tool as a financial accounting or food-safety compliance system.
 
 ## Contributing
 Report issues with reproducible steps and sample data that does not contain confidential kitchen or personal information. Pull requests are welcome; include a test for calculation changes.

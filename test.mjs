@@ -6,8 +6,8 @@ const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 // Evaluate the same production functions, before UI and browser storage initialization.
 const prefix=js.slice(0,js.indexOf('let state;'));
 const context=vm.createContext({});
-vm.runInContext(prefix+'\nthis.api={baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction};',context);
-const {baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction}=context.api;
+vm.runInContext(prefix+'\nthis.api={baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation};',context);
+const {baseQty,calcRecipe,valuation,validate,demo,productionPlan,recordProduction,culinaryCalculation}=context.api;
 assert.equal(baseQty(250,'kg'),.25);
 assert.equal(baseQty(250,'l'),.25);
 assert.equal(baseQty(2,'pc'),2);
@@ -74,13 +74,51 @@ assert.doesNotThrow(()=>validate(JSON.parse(JSON.stringify(next))));
 const bad=JSON.parse(JSON.stringify(next));bad.productions[0].portions=-4;assert.throws(()=>validate(bad));
 console.log('PASS: scaled multi-dish production, combined ingredients, stock deduction, history, atomic shortage rejection and v1.0 backup migration.');
 
+// Chef calculators: verify all formulas with independent examples and invalid inputs.
+const c=culinaryCalculation, close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
+let r=c('roux',{litres:5,flourRate:50,fatRate:100});assert.equal(r.flour,250);assert.equal(r.fat,250);assert.equal(r.roux,500);
+r=c('foodCost',{batch:120,extra:15,portions:10,price:45,target:30});close(r.cost,13.5);close(r.percentage,30);close(r.suggested,45);close(r.contribution,31.5);
+r=c('yield',{raw:10,edible:7.5,price:22});close(r.yield,75);close(r.waste,2.5);close(r.edibleCost,22/.75);
+r=c('purchase',{need:15,yield:75,price:22});assert.equal(r.raw,20);assert.equal(r.totalCost,440);
+r=c('cookingLoss',{raw:10,trimmed:8,cooked:6,price:20});assert.equal(r.trimLoss,2);assert.equal(r.cookLoss,2);close(r.finalYield,60);close(r.finalCost,200/6);
+r=c('scale',{old:6,next:50,amount:1500});close(r.amount,12500);
+r=c('buffet',{guests:50,serves:1,reserve:10,grams:180});assert.equal(r.portions,55);close(r.weight,9.9);
+r=c('brine',{water:5,saltPct:3,basis:'water'});assert.equal(r.salt,150);close(r.finalPct,150/5150*100);
+r=c('brine',{water:5,saltPct:3,basis:'solution'});close(r.finalPct,3);close(r.salt,5000*3/97);
+r=c('bakers',{flour:1,hydration:65,salt:2,yeast:1,other:0});assert.equal(r.water,650);close(r.total,1680);
+r=c('doughBalls',{count:12,ball:250,hydration:65,salt:2,yeast:.5,other:0});assert.equal(r.total,3000);close(r.flour+r.water+r.salt+r.yeast+r.other,3000);
+r=c('reduction',{starting:10,final:6});close(r.reduction,40);close(r.concentration,10/6);
+r=c('dilution',{initial:20,target:5,final:2000});assert.equal(r.concentrate,500);assert.equal(r.water,1500);
+r=c('gelatin',{base:2,dosage:10});assert.equal(r.gelatin,20);assert.equal(r.total,2020);
+r=c('syrup',{total:2,pct:50});assert.equal(r.sugar,1000);assert.equal(r.water,1000);
+r=c('unitCost',{pack:5,price:100,need:8});assert.equal(r.unitPrice,20);assert.equal(r.needCost,160);assert.equal(r.packs,2);assert.equal(r.purchaseCost,200);
+r=c('supplier',{aQty:5,aCost:100,bQty:3,bCost:54});assert.equal(r.winner,2);close(r.saving,10);
+r=c('periodCost',{opening:10000,purchases:30000,closing:8000,sales:100000});assert.equal(r.used,32000);assert.equal(r.percentage,32);
+r=c('breakEven',{fixed:10000,price:45,variable:18});assert.equal(r.units,371);assert.equal(r.revenue,16695);
+r=c('vat',{net:100,rate:15});assert.equal(r.tax,15);assert.equal(r.total,115);
+r=c('mass',{amount:1,from:'kg',to:'g'});assert.equal(r.converted,1000);close(c('mass',{amount:16,from:'oz',to:'lb'}).converted,1);
+r=c('volume',{amount:1,from:'cupUS',to:'tbspUS'});close(r.converted,16);
+r=c('temperature',{temp:180,from:'C',to:'F'});assert.equal(r.converted,356);close(c('temperature',{temp:32,from:'F',to:'K'}).converted,273.15);
+assert.throws(()=>c('yield',{raw:10,edible:12,price:22}),/YIELD_GT_RAW/);
+assert.throws(()=>c('brine',{water:5,saltPct:100,basis:'solution'}),/INVALID_NUMBER/);
+assert.throws(()=>c('foodCost',{batch:120,extra:15,portions:0,price:45,target:30}),/INVALID_NUMBER/);
+assert.throws(()=>c('temperature',{temp:-274,from:'C',to:'F'}),/BELOW_ABSOLUTE_ZERO/);
+assert.throws(()=>c('dilution',{initial:20,target:30,final:2000}),/TARGET_GT_INITIAL/);
+assert.throws(()=>c('supplier',{aQty:0,aCost:100,bQty:3,bCost:54}),/INVALID_NUMBER/);
+assert.throws(()=>c('reduction',{starting:6,final:10}),/FINAL_GT_START/);
+assert.throws(()=>c('periodCost',{opening:1,purchases:1,closing:3,sales:100}),/CLOSING_GT_AVAILABLE/);
+assert.throws(()=>c('breakEven',{fixed:10000,price:18,variable:18}),/NO_CONTRIBUTION/);
+assert.throws(()=>c('mass',{amount:1,from:'__proto__',to:'kg'}),/INVALID_SELECTION/);
+assert.throws(()=>c('scale',{old:6,next:50,amount:''}),/INVALID_NUMBER/);
+console.log('PASS: all 22 culinary calculators, conversion constants and invalid-input guards.');
+
 // Smoke-test the initial rendering and the main screens against a minimal DOM.
 const elements=new Map();
 const get=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false});return elements.get(id)};
 const ui=vm.createContext({document:{getElementById:get,documentElement:{},addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},window:{scrollTo(){}},console});
-vm.runInContext(js+'\nthis.view={go,calcRecipe,addProductionRow};',ui);
+vm.runInContext(js+'\nthis.view={go,calcRecipe,addProductionRow,calculatorCatalog,culinaryCalculation,showCalc:(id)=>{calcId=id;go("calculators")}};',ui);
 assert.match(get('content').innerHTML,/كبسة/);
-for (const p of ['recipes','production','inventory','movements','settings']) {
+for (const p of ['recipes','production','calculators','inventory','movements','settings']) {
  ui.view.go(p);
  assert.ok(get('content').innerHTML.length>100);
 }
@@ -91,4 +129,13 @@ ui.view.go('production');ui.view.addProductionRow('kabsa');
 assert.match(get('content').innerHTML,/Required portions/);
 assert.match(get('productionPreview').innerHTML,/Combined ingredient list/);
 assert.match(get('productionPreview').innerHTML,/Prep list by dish/);
-console.log('PASS: basic render for all screens and English toggle (simulated DOM).');
+const catalog=ui.view.calculatorCatalog();assert.equal(catalog.length,22);
+for(const def of catalog){
+ const values=Object.fromEntries(def.fields.map(f=>[f.key,f.value]));
+ const result=ui.view.culinaryCalculation(def.id,values);
+ for(const o of def.outputs)assert.ok(Number.isFinite(result[o.key]),'Missing output: '+def.id+'/'+o.key);
+ ui.view.showCalc(def.id);
+ assert.ok(get('calculatorResults').innerHTML.includes('calc-result'),'Cannot render '+def.id);
+}
+assert.match(get('content').innerHTML,/Temperature conversion/);
+console.log('PASS: basic screen rendering and all calculator panels, Arabic/English (simulated DOM).');
